@@ -1,9 +1,10 @@
 name: Site
 
 # Checks, builds and indexes the site on every pull request, and deploys it to
-# GitHub Pages on a push to main or when agentic-workspace reports a change to
-# the guide or the spec. The build runs the same just recipe as a local one, so
-# the Zola and Pagefind versions come from the justfile alone.
+# GitHub Pages on a push to main that changes the site, or when
+# agentic-workspace reports a change to the guide or the spec. The build runs the
+# same just recipe as a local one, so the Zola and Pagefind versions come from
+# the justfile alone.
 
 on:
   push:
@@ -55,11 +56,18 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
+    outputs:
+      verdict: ${{ steps.publishes.outputs.verdict }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Check out the guide and spec source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,9 +85,21 @@ jobs:
       - name: Build and index the site
         run: just build
 
+      - name: Decide whether to publish
+        id: publishes
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verdict=publish
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            verdict=$(node scripts/publishes.mjs "$GITHUB_REPOSITORY" "$GITHUB_SHA")
+          fi
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+
       - name: Upload the site for Pages
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.event_name != 'pull_request'
+        if: steps.publishes.outputs.verdict == 'publish'
         with:
           path: public
 
@@ -133,8 +153,9 @@ jobs:
   deploy:
     name: Deploy
     needs:
+      - build
       - ci
-    if: github.event_name != 'pull_request'
+    if: needs.build.outputs.verdict == 'publish'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -59,7 +59,8 @@ Commits are signed.
 
 Every change reaches `main` through a pull request: a signed commit on a
 prefixed branch, pushed, then opened as a draft. A merge to `main` deploys the
-site.
+site. It may skip that when no file the site is built from has changed since the
+last deployment; `scripts/publishes.mjs` lists the files that do not count.
 
 The body says what the change does, then why, in short paragraphs of plain
 language. Write about the change, not about the person making it. No em dashes,
