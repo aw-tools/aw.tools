@@ -11,8 +11,8 @@ Four things are yours in particular:
   SHAs and the `git log --stat` and `git diff` commands for that range. The go
   before the push still applies.
 - Stop once the draft pull request is open. Marking it ready for review and
-  merging it are never yours to do, and never unattended: a merge publishes the
-  site.
+  merging it are never yours to do, and never unattended: a merge can publish
+  the site.
 - Add nothing to a commit beyond its message: no co-author trailer, no tooling
   footer, no attribution to whatever wrote the change. The same goes for pull
   request bodies and code comments.
